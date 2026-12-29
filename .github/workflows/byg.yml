@@ -1,0 +1,36 @@
+# byg.yml - bygger Klaverregn.apk automatisk ved hvert push og lægger den under Releases
+name: Byg Android-app
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  byg:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Installer Capacitor
+        run: npm install
+      - name: Lav Android-projekt
+        run: npx cap add android
+      - name: Ikon, liggende skærm, fuld skærm og version
+        run: bash tilpas.sh ${{ github.run_number }}
+      - name: Kopier spillet ind
+        run: npx cap sync android
+      - name: Byg APK
+        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk Klaverregn.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: Klaverregn v1.${{ github.run_number }}
+          files: Klaverregn.apk

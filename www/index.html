@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="da"><head><meta charset="utf-8">
+<title>Klaverregn</title>
+<meta name="claude:search" content="A piano learning game in Danish with falling notes over a playable on-screen piano, made for a tablet in landscape. The player taps the keys as coloured notes land on them, with listen, practice (waits for the right key) and play modes, separate hands, speed and looping. Dark stage, green and blue notes, realistic keys. Similar to falling-note piano trainers and rhythm games.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+@font-face{font-family:Jost;src:url(jost.woff2) format("woff2");font-weight:100 900}
+:root{color-scheme:dark;--bg:#1d1e20;--bar:#2b2c2f;--line:#45474b;--ink:#f3f2ee;--dim:#b4b3ae;--r:#7ed321;--l:#4aa8ff;--felt:#b3202a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.4 Jost,"Century Gothic",Futura,sans-serif;display:flex;flex-direction:column;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button{font:inherit;color:inherit;background:none;border:0;min-height:44px;min-width:44px;padding:0 14px;border-radius:8px;cursor:pointer}
+button:focus-visible,[tabindex]:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--bar);display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:6px 12px;flex:none}
+#pick{display:flex;align-items:center;gap:10px;font-weight:600;font-size:18px;text-align:left;padding-left:10px;flex:1 1 170px;background:#3a3c40}
+#pick span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pick svg{flex:none;margin-left:auto}
+.seg{display:flex;background:#1a1b1d;border-radius:8px;flex:none}
+.seg button{padding:0 13px;color:var(--dim)}
+.seg button[aria-pressed=true]{background:var(--ink);color:#1a1b1d;font-weight:600}
+.ic{background:#3a3c40;display:grid;place-items:center;padding:0;width:48px}
+.tr{display:flex;gap:6px;flex:none}
+#play{background:var(--felt);width:64px}
+#loop[aria-pressed=true]{background:var(--ink);color:#1a1b1d}
+.sp{display:flex;align-items:center;background:#1a1b1d;border-radius:8px;flex:none}
+.sp b{width:50px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+.sp button{font-size:22px;padding:0}
+#roll{display:block;width:100%;height:30px;flex:none;background:#141516;cursor:pointer;touch-action:none}
+main{flex:1;position:relative;min-height:0}
+#c{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+@media(max-height:480px){header{padding:3px 8px;flex-wrap:nowrap}#roll{height:18px}button{min-height:40px}.seg button{padding:0 9px}#pick{flex:1 1 110px;font-size:16px}}
+@media(max-height:480px) and (max-width:960px){header{gap:5px}#loop{display:none}.seg button{padding:0 6px;font-size:14px;min-width:38px}.sp b{width:42px;font-size:14px}.sp button,.ic{min-width:38px;width:38px}#play{width:46px}.tr{gap:4px}}
+</style>
+<header>
+<button id="pick" aria-haspopup="dialog"><span id="ttl">Vælg stykke</span><svg width="14" height="9" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M1 1l6 6 6-6"/></svg></button>
+<div class="tr">
+<button class="ic" id="rew" aria-label="Forfra"><svg width="20" height="20" fill="currentColor"><path d="M2 2h3v16H2zM18 2v16L6 10z"/></svg></button>
+<button class="ic" id="play" aria-label="Afspil"><svg width="22" height="22" fill="currentColor"><path id="pi" d="M5 2l15 9-15 9z"/></svg></button>
+</div>
+<div class="seg" id="mode" role="group" aria-label="Tilstand"><button data-v="lyt">Lyt</button><button data-v="ov">Øv</button><button data-v="spil">Spil</button></div>
+<div class="seg" id="hands" role="group" aria-label="Hænder"><button data-v="L">Venstre</button><button data-v="B">Begge</button><button data-v="R">Højre</button></div>
+<div class="sp" role="group" aria-label="Tempo"><button id="slow" aria-label="Langsommere">−</button><b id="spd">80%</b><button id="fast" aria-label="Hurtigere">+</button></div>
+<div class="tr"><button id="loop" class="ic" style="width:auto;padding:0 14px" aria-pressed="false">Gentag</button>
+<button class="ic" id="more" aria-label="Indstillinger"><svg width="22" height="22" stroke="currentColor" stroke-width="2.5" fill="none"><path d="M2 6h18M2 16h18"/><circle cx="14" cy="6" r="3" fill="#3a3c40"/><circle cx="8" cy="16" r="3" fill="#3a3c40"/></svg></button></div>
+</header>
+<canvas id="roll" aria-label="Oversigt over stykket, tryk for at springe"></canvas>
+<style>
+#go{position:absolute;left:50%;top:27%;transform:translate(-50%,-50%);background:#101112e8;border-radius:16px;padding:18px 26px;text-align:center;width:min(430px,90%)}
+#go h1{margin:0;font-size:clamp(24px,3.4vw,36px);line-height:1.08;font-weight:600}
+#go p{margin:6px 0 14px;color:var(--dim)}
+.big{background:var(--felt);font-size:19px;font-weight:600;padding:0 30px;min-height:52px}
+.alt{background:#3a3c40;min-height:52px}
+.stars{font-size:0;margin-bottom:6px}
+@media(max-height:560px){#go{padding:10px 18px;top:29%}#go p{margin:2px 0 8px;font-size:14px}#go h1{font-size:21px}.big,.alt{min-height:44px}}
+[hidden]{display:none!important}
+</style>
+<main><canvas id="c" aria-label="Klaver med faldende noder"></canvas>
+<div id="go"><div class="stars" id="st" hidden></div><h1 id="gt"></h1><p id="gp"></p><button class="big" id="gb">Start</button> <button class="alt" id="gl">Vælg stykke</button></div></main>
+<style>
+dialog{border:0;padding:0;background:#26272a;color:var(--ink);border-radius:14px;width:min(1180px,94vw);max-height:92dvh;overflow:auto}
+dialog::backdrop{background:#000a}
+.hd{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;position:sticky;top:0;background:#26272a;z-index:1}
+h2{margin:0;font-size:28px;font-weight:600;line-height:1.1}
+#songs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:12px;padding:0 20px 20px}
+#songs button{background:#17181a;padding:0;text-align:left;overflow:hidden;display:block}
+#songs button.on{box-shadow:0 0 0 3px var(--ink)}
+#songs svg{display:block;width:100%;height:74px;background:#111213}
+#songs div{padding:9px 12px 11px}
+#songs b{display:block;font-size:18px;font-weight:600;line-height:1.2}
+#songs small{font-size:14px;color:var(--dim);display:flex;justify-content:space-between;gap:8px}
+#set{width:min(560px,94vw)}
+#set section{padding:4px 20px 16px}#set h3{margin:0 0 6px;font-size:16px;font-weight:600}
+#set .seg{flex-wrap:wrap;width:fit-content}
+#set p{margin:6px 0 0;color:var(--dim);font-size:15px}
+</style>
+<dialog id="lib"><div class="hd"><h2>Vælg et stykke</h2><button class="alt x">Luk</button></div><div id="songs"></div></dialog>
+<dialog id="set"><div class="hd"><h2>Indstillinger</h2><button class="alt x">Luk</button></div>
+<section><h3>Tangenter</h3><div class="seg" id="size"><button data-v="big">Ekstra store</button><button data-v="std">2 oktaver</button><button data-v="wide">3 oktaver</button></div><p>2 oktaver ligger tættest på rigtige tangenter på en tablet. Ekstra store viser kun de tangenter, stykket bruger.</p></section>
+<section><h3>Nodenavne</h3><div class="seg" id="names"><button data-v="H">C D E … H</button><button data-v="B">C D E … B</button><button data-v="0">Ingen</button></div></section>
+<section><h3>Metronom</h3><div class="seg" id="metro"><button data-v="0">Fra</button><button data-v="1">Til</button></div></section>
+<section><h3>Efterklang</h3><div class="seg" id="pedal"><button data-v="0">Normal</button><button data-v="1">Pedal nede</button></div></section>
+<section hidden><button class="alt" id="full">Fuld skærm</button></section>
+</dialog>
+<script src="songs.js"></script>
+<script src="game.js"></script>
+</body></html>
